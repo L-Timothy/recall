@@ -15,8 +15,7 @@
   --muted: #68665c;
   --rule: #e1ded4;
   --hover: #eeece3;
-  --answer: #405848;
-  --answer-wash: #eef1e9;
+  --answer: #16422c;
   --blank-rule: #817d6f;
   --header-height: 64px;
   --content-width: 984px;
@@ -97,25 +96,31 @@ main { padding-bottom: 72px; }
 .exercise-list { display: grid; list-style: none; padding: 0; margin: 0; }
 .phrase-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
 .phrase-trigger {
-  display: grid; grid-template-columns: 25px minmax(0,1fr) 16px; column-gap: 11px;
-  align-items: start; min-height: 79px; width: 100%; height: 100%; padding: 13px 15px;
+  display: grid; grid-template-columns: 25px minmax(0,1fr) auto;
+  grid-template-areas: "number question action" ". answer answer";
+  gap: 3px 11px; align-items: start; align-content: start;
+  min-height: 79px; width: 100%; height: 100%; padding: 13px 15px;
   border: 1px solid var(--rule); border-radius: 11px; background: var(--sheet); text-align: left;
 }
-.phrase-content { display: grid; min-width: 0; row-gap: 3px; }
 .number { color: var(--muted); font-size: 12px; line-height: 24px; font-variant-numeric: tabular-nums; }
 .question { font-size: 16px; font-weight: 640; line-height: 1.55; }
+.phrase-trigger .number { grid-area: number; }
+.phrase-trigger .question { grid-area: question; }
+.phrase-trigger .answer-action { grid-area: action; align-self: center; }
 .phrase-answer {
-  color: var(--answer); font-size: 15px; line-height: 1.45; font-weight: 560;
+  grid-area: answer; color: var(--answer); font-size: 16px; line-height: 1.45; font-weight: 700;
   visibility: hidden; overflow-wrap: anywhere;
 }
 .phrase-trigger[aria-expanded="true"] .phrase-answer { visibility: visible; }
-.phrase-trigger[aria-expanded="true"] { background: var(--answer-wash); border-color: #dbe2d5; }
-.disclosure-mark { position: relative; align-self: center; width: 16px; height: 16px; color: var(--muted); }
-.disclosure-mark::before, .disclosure-mark::after {
-  content: ""; position: absolute; inset: 7px 2px auto; height: 1.5px; background: currentColor;
+.answer-action {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  color: var(--muted); font-size: 13px; font-weight: 580; line-height: 1.4;
 }
-.disclosure-mark::after { transform: rotate(90deg); }
-.phrase-trigger[aria-expanded="true"] .disclosure-mark::after { visibility: hidden; }
+.answer-action svg { width: 16px; height: 16px; flex: none; }
+.answer-action .eye-visible { display: none; }
+[aria-expanded="true"] > .answer-action { color: var(--answer); }
+[aria-expanded="true"] > .answer-action .eye-visible { display: inline; }
+[aria-expanded="true"] > .answer-action .eye-hidden { display: none; }
 .sentence-list { border-block: 1px solid var(--rule); }
 .sentence-card {
   display: grid; grid-template-columns: 25px minmax(0, 1fr); align-items: start;
@@ -124,19 +129,18 @@ main { padding-bottom: 72px; }
 .sentence-card + .sentence-card { border-top: 1px solid var(--rule); }
 .sentence-card > .number { padding-top: 9px; }
 .sentence-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
 }
-.sentence-header h3 { flex: 1 1 12em; }
 .sentence-toggle {
-  min-height: 44px; padding: 0 8px; border: 0; background: transparent; border-radius: 7px;
-  color: var(--muted); font-size: 13px; font-weight: 580; white-space: nowrap;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
+  border: 0; background: transparent; border-radius: 7px;
 }
 .english { font-size: clamp(17px, 1.9vw, 19px); line-height: 2.14; color: #3b3a32; }
 .blank {
   display: inline-block; position: relative; min-inline-size: 28px; min-block-size: 40px;
   max-inline-size: 100%; padding: 0 3px; border: 0; border-radius: 3px;
   background: transparent; color: var(--answer); text-align: center; vertical-align: baseline;
-  line-height: inherit; font-weight: 600; overflow-wrap: anywhere;
+  line-height: inherit; font-weight: 700; overflow-wrap: anywhere;
 }
 .blank::after {
   content: ""; position: absolute; inset-inline: 2px; bottom: calc(50% - .57em);
@@ -147,9 +151,8 @@ main { padding-bottom: 72px; }
 .blank[aria-expanded="true"]::after { visibility: hidden; }
 .blank-group { display: inline-block; white-space: nowrap; }
 @media (hover: hover) {
-  .section-nav a:hover, .global-action:not([aria-disabled="true"]):hover, .sentence-toggle:hover { background: var(--hover); color: var(--ink); }
-  .phrase-trigger:not([aria-expanded="true"]):hover { border-color: #b9b4a6; }
-  .phrase-trigger[aria-expanded="true"]:hover, .blank:hover { background: #e8ede4; }
+  .section-nav a:hover, .global-action:not([aria-disabled="true"]):hover, .sentence-toggle:hover, .blank:hover { background: var(--hover); color: var(--ink); }
+  .phrase-trigger:hover { border-color: #b9b4a6; }
 }
 @media (max-width: 660px) {
   .wrap { width: calc(100% - 32px); }
@@ -168,7 +171,7 @@ main { padding-bottom: 72px; }
 @media (max-width: 355px) {
   .brand-label { display: none; }
   .section-nav a, .global-action { padding-inline: 6px; }
-  .sentence-header h3 { flex-basis: 10.5em; }
+  .answer-action { font-size: 12px; gap: 4px; }
 }
 </style>
 </head>
@@ -272,8 +275,47 @@ function isOpen(button) {
   return button.getAttribute("aria-expanded") === "true";
 }
 
-function setDisclosure(button, open) {
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function eyeIcon() {
+  const icon = document.createElementNS(SVG_NS, "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("fill", "none");
+  icon.setAttribute("stroke", "currentColor");
+  icon.setAttribute("stroke-width", "1.7");
+  icon.setAttribute("stroke-linecap", "round");
+  icon.setAttribute("stroke-linejoin", "round");
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("focusable", "false");
+
+  const visible = document.createElementNS(SVG_NS, "path");
+  visible.setAttribute("class", "eye-visible");
+  visible.setAttribute("d", "M2 12c2-4.2 5.8-6.5 10-6.5s8 2.3 10 6.5c-2 4.2-5.8 6.5-10 6.5S4 16.2 2 12Z M14.8 12a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0Z");
+
+  const hidden = document.createElementNS(SVG_NS, "path");
+  hidden.setAttribute("class", "eye-hidden");
+  hidden.setAttribute("d", "m3 3 18 18 M6.4 6.4A13.2 13.2 0 0 0 2 12c2 4.2 5.8 6.5 10 6.5 1.9 0 3.7-.5 5.3-1.4 M10 5.7c.7-.1 1.3-.2 2-.2 4.2 0 8 2.3 10 6.5a13.8 13.8 0 0 1-2.4 3.4 M10 10a2.8 2.8 0 0 0 4 4");
+
+  icon.append(visible, hidden);
+  return icon;
+}
+
+function makeAnswerAction(labelId) {
+  const action = node("span", "answer-action");
+  const label = node("span", "answer-action-label");
+  if (labelId) label.id = labelId;
+  action.append(eyeIcon(), label);
+  return action;
+}
+
+function updateAnswerAction(button, open) {
   button.setAttribute("aria-expanded", String(open));
+  const label = button.querySelector(".answer-action-label");
+  if (label) label.textContent = open ? "隐藏答案" : "查看答案";
+}
+
+function setDisclosure(button, open) {
+  updateAnswerAction(button, open);
   if (open) {
     button.setAttribute("aria-describedby", button.getAttribute("aria-controls"));
   } else {
@@ -285,19 +327,16 @@ function renderPhrase([prompt, ...answers], index) {
   const card = node("li");
   const toggle = node("button", "phrase-trigger");
   toggle.type = "button";
-  const content = node("span", "phrase-content");
   const question = node("span", "question", prompt);
   question.id = "phrase-question-" + index;
   const answer = node("span", "phrase-answer", answers.join(" / "));
   answer.id = "phrase-answer-" + index;
   answer.lang = "en";
-  const mark = node("span", "disclosure-mark");
-  mark.setAttribute("aria-hidden", "true");
-  toggle.setAttribute("aria-labelledby", question.id);
+  const labelId = "phrase-action-" + index;
+  toggle.setAttribute("aria-labelledby", question.id + " " + labelId);
   toggle.setAttribute("aria-controls", answer.id);
+  toggle.append(numberLabel(index), question, makeAnswerAction(labelId), answer);
   setDisclosure(toggle, false);
-  content.append(question, answer);
-  toggle.append(numberLabel(index), content, mark);
   card.append(toggle);
   return card;
 }
@@ -321,10 +360,16 @@ function renderSentence([prompt, ...parts], index) {
   const body = node("div");
   const top = node("div", "sentence-header");
   const heading = node("h3", "question", prompt);
-  const toggle = node("button", "sentence-toggle", "展开整句");
+  heading.id = "sentence-question-" + index;
+  const toggle = node("button", "sentence-toggle");
   toggle.type = "button";
+  toggle.setAttribute("aria-describedby", heading.id);
+  toggle.append(makeAnswerAction());
   const english = node("p", "english");
+  english.id = "sentence-answer-" + index;
   english.lang = "en";
+  toggle.setAttribute("aria-controls", english.id);
+  updateAnswerAction(toggle, false);
   let blank = 0;
 
   for (let partIndex = 0; partIndex < parts.length; partIndex++) {
@@ -361,7 +406,7 @@ function updateControls() {
 
   for (const card of main.querySelectorAll(".sentence-card")) {
     const allOpen = !card.querySelector('.blank[aria-expanded="false"]');
-    card.querySelector(".sentence-toggle").textContent = allOpen ? "隐藏整句" : "展开整句";
+    updateAnswerAction(card.querySelector(".sentence-toggle"), allOpen);
   }
 }
 
