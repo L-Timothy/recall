@@ -217,6 +217,7 @@ main { padding-bottom: 72px; }
  * 新增单元时，在 UNITS 中加入一个对象。
  * 短语：第一项为中文题目，后续各项为可接受的答案。
  * 句子：第一项为中文题目，后续可混用固定英文提示和 ["a", "答案"]。
+ * 题号默认从 1 开始，可用 sentenceStart 保留原卷的连续题号。
  */
 const UNITS = [{
  id:"u4a",kicker:"UNIT 4 · SECTION A",title:"Unit 4 Section A",
@@ -248,6 +249,42 @@ const UNITS = [{
   ["谁跟你喜欢一样的学科？","Who ",["a","likes"],["a","the"],["a","same"],["a","subject(s)"],["a","as"]," you?"],
   ["每个学科都很有用，所以我们应该努力学好所有学科。",["a","Every"],["a","subject"]," is ",["a","useful"],", so we should ",["a","work"],["a","hard"],["a","to"]," learn ",["a","all"]," the ",["a","subjects"],["a","well"],"."]
  ]
+},
+{
+ id:"u4b", title:"Unit 4 Section B",
+ phraseTitle:"短语默写", sentenceTitle:"翻译句子", sentenceStart:15,
+ phrases:[
+  ["使我开心","make me happy"],
+  ["上体育课","have PE/gym","have a PE class"],
+  ["在这个学期","in this term"],
+  ["学习法语","learn French"],
+  ["课后","after class"],
+  ["在我们的生活中","in our life"],
+  ["学习许多新歌","learn many new songs"],
+  ["从错误中学习","learn from mistakes"],
+  ["一名优秀的老师","an excellent teacher"],
+  ["忙于做作业","be busy doing homework"],
+  ["解决它们","work them out"],
+  ["帮助我解决难题","help me (to) solve difficult problems"],
+  ["我的课程表","my class timetable"],
+  ["一名在加拿大的学生","a student in Canada"]
+ ],
+ sentences:[
+  ["他让我们演奏各种有趣的乐器。","He ",["a","lets"],["a","us"],["a","play"]," all ",["a","kinds"]," of ",["a","interesting"],["a","instruments"],"."],
+  ["Mike和Binbin两人都学什么科目？",["a","What"],["a","subject(s)"],["a","do"]," Mike and Binbin ",["a","both"]," have?"],
+  ["你喜欢美术还是地理？",["a","Do"]," you like ",["a","art or geography"],"?"],
+  ["她认为音乐怎么样？","What ",["a","does"]," she ",["a","think of/about"]," music? = How ",["a","does"]," she ",["a","feel about"]," music?"],
+  ["她将来想成为一名科学家。","She ",["a","wants"],["a","to"],["a","be"]," a ",["a","scientist"],["a","in"]," the ",["a","future"],"."],
+  ["我喜欢音乐因为我擅长很多乐器，像钢琴和二胡。","I like music because I’m ",["a","good"],["a","at"]," many ",["a","instruments"],["a","like"]," the ",["a","piano"]," and erhu."],
+  ["对大多数学生而言，学习英语既有用又有趣。",["a","It’s"],["a","interesting/fun"]," and useful ",["a","for"],["a","most"]," students ",["a","to"],["a","learn"]," English."],
+  ["我英语老师告诉我，兴趣是最好的老师。","My English teacher ",["a","tells"]," me that ",["a","interest"]," is ",["a","the"],["a","best"]," teacher."],
+  ["在课堂上，我们学习如何解决数学题。","We ",["a","learn"],["a","how"],["a","to"],["a","work"],["a","out"]," math ",["a","problems"],["a","in"],["a","class"],"."],
+  ["那感觉像魔法一般，而且很好玩。","It ",["a","feels"],["a","like"],["a","magic"],["a","and"]," is really ",["a","fun"],"."],
+  ["总的来说，我的校园生活繁忙但很开心。","In a word, my ",["a","school"],["a","life"]," is ",["a","busy"],["a","but"],["a","happy"],"."],
+  ["你跟我喜欢一样的学科吗？","Do you like ",["a","the"],["a","same"],["a","subject(s)"],["a","as"]," me?"],
+  ["我每天努力记英语单词。","I ",["a","work"],["a","hard"],["a","to"],["a","remember"]," the English words every day."],
+  ["我喜欢信息技术，因为学会使用电脑是很重要的。","I like ",["a","IT"],", ",["a","because"],["a","it’s"],["a","important"],["a","to"]," learn ",["a","to"]," use ",["a","computers"],"."]
+ ]
 }];
 
 const byId = (id) => document.getElementById(id);
@@ -265,8 +302,8 @@ function node(tag, className, text) {
   return element;
 }
 
-function numberLabel(index) {
-  const label = node("span", "number", String(index + 1).padStart(2, "0"));
+function numberLabel(number) {
+  const label = node("span", "number", String(number).padStart(2, "0"));
   label.setAttribute("aria-hidden", "true");
   return label;
 }
@@ -335,7 +372,7 @@ function renderPhrase([prompt, ...answers], index) {
   const labelId = "phrase-action-" + index;
   toggle.setAttribute("aria-labelledby", question.id + " " + labelId);
   toggle.setAttribute("aria-controls", answer.id);
-  toggle.append(numberLabel(index), question, makeAnswerAction(labelId), answer);
+  toggle.append(numberLabel(index + 1), question, makeAnswerAction(labelId), answer);
   setDisclosure(toggle, false);
   card.append(toggle);
   return card;
@@ -345,7 +382,7 @@ function blankButton(answer, sentence, blank) {
   const button = node("button", "blank");
   button.type = "button";
   button.lang = "zh-CN";
-  button.setAttribute("aria-label", "第 " + (sentence + 1) + " 句第 " + blank + " 空");
+  button.setAttribute("aria-label", "第 " + sentence + " 题第 " + blank + " 空");
   const text = node("span", "blank-text", answer);
   text.id = "blank-" + sentence + "-" + blank;
   text.lang = "en";
@@ -355,18 +392,18 @@ function blankButton(answer, sentence, blank) {
   return button;
 }
 
-function renderSentence([prompt, ...parts], index) {
+function renderSentence([prompt, ...parts], questionNumber) {
   const card = node("li", "sentence-card");
   const body = node("div");
   const top = node("div", "sentence-header");
   const heading = node("h3", "question", prompt);
-  heading.id = "sentence-question-" + index;
+  heading.id = "sentence-question-" + questionNumber;
   const toggle = node("button", "sentence-toggle");
   toggle.type = "button";
   toggle.setAttribute("aria-describedby", heading.id);
   toggle.append(makeAnswerAction());
   const english = node("p", "english");
-  english.id = "sentence-answer-" + index;
+  english.id = "sentence-answer-" + questionNumber;
   english.lang = "en";
   toggle.setAttribute("aria-controls", english.id);
   updateAnswerAction(toggle, false);
@@ -379,7 +416,7 @@ function renderSentence([prompt, ...parts], index) {
       continue;
     }
 
-    const button = blankButton(part[1], index, ++blank);
+    const button = blankButton(part[1], questionNumber, ++blank);
     const next = parts[partIndex + 1];
     const punctuation = typeof next === "string" && next.match(/^[,.!?;:]+/);
     if (Array.isArray(parts[partIndex - 1])) english.append(" ");
@@ -395,7 +432,7 @@ function renderSentence([prompt, ...parts], index) {
 
   top.append(heading, toggle);
   body.append(top, english);
-  card.append(numberLabel(index), body);
+  card.append(numberLabel(questionNumber), body);
   return card;
 }
 
@@ -412,10 +449,16 @@ function updateControls() {
 
 function renderUnit(unit) {
   byId("unit-title").textContent = unit.title;
+  const phraseTitle = unit.phraseTitle ?? "短语翻译";
+  const sentenceTitle = unit.sentenceTitle ?? "句子填空";
+  byId("phrase-title").textContent = sectionLinks[0].textContent = phraseTitle;
+  byId("sentence-title").textContent = sectionLinks[1].textContent = sentenceTitle;
   byId("phrase-count").textContent = unit.phrases.length + " 题";
   byId("sentence-count").textContent = unit.sentences.length + " 题";
   byId("phrase-list").replaceChildren(...unit.phrases.map(renderPhrase));
-  byId("sentence-list").replaceChildren(...unit.sentences.map(renderSentence));
+  const sentenceStart = unit.sentenceStart ?? 1;
+  const sentences = unit.sentences.map((sentence, index) => renderSentence(sentence, sentenceStart + index));
+  byId("sentence-list").replaceChildren(...sentences);
   byId("announcement").textContent = "";
   updateControls();
   syncNavigation();
@@ -455,7 +498,14 @@ unitSelect.addEventListener("change", () => {
   const unit = UNITS.find((entry) => entry.id === unitSelect.value);
   if (!unit) return;
   renderUnit(unit);
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  const url = new URL(location.href);
+  if (unit === UNITS[0]) {
+    url.searchParams.delete("unit");
+  } else {
+    url.searchParams.set("unit", unit.id);
+  }
+  url.hash = "";
+  history.replaceState(null, "", url);
   window.scrollTo(0, 0);
 });
 
@@ -488,7 +538,10 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 window.addEventListener("resize", measureHeader);
 
-renderUnit(UNITS[0]);
+const requestedUnit = new URLSearchParams(location.search).get("unit");
+const initialUnit = UNITS.find((unit) => unit.id === requestedUnit) ?? UNITS[0];
+unitSelect.value = initialUnit.id;
+renderUnit(initialUnit);
 measureHeader();
 </script>
 </body>
