@@ -146,6 +146,11 @@ main { padding-bottom: 72px; }
   content: ""; position: absolute; inset-inline: 2px; bottom: calc(50% - .57em);
   border-bottom: 1px solid var(--blank-rule); pointer-events: none;
 }
+.blank-pair { min-inline-size: 5ch; }
+.blank-pair::after {
+  height: 1px; border: 0;
+  background: linear-gradient(to right, var(--blank-rule) 44%, transparent 44% 56%, var(--blank-rule) 56%);
+}
 .blank-text { visibility: hidden; }
 .blank[aria-expanded="true"] .blank-text { visibility: visible; }
 .blank[aria-expanded="true"]::after { visibility: hidden; }
@@ -217,6 +222,7 @@ main { padding-bottom: 72px; }
  * 新增单元时，在 UNITS 中加入一个对象。
  * 短语：第一项为中文题目，后续各项为可接受的答案。
  * 句子：第一项为中文题目，后续可混用固定英文提示和 ["a", "答案"]。
+ * 相邻的两条横线若对应同一个答案，使用 ["a", "答案", 2]。
  * 题号默认从 1 开始，可用 sentenceStart 保留原卷的连续题号。
  */
 const UNITS = [{
@@ -284,6 +290,41 @@ const UNITS = [{
   ["你跟我喜欢一样的学科吗？","Do you like ",["a","the"],["a","same"],["a","subject(s)"],["a","as"]," me?"],
   ["我每天努力记英语单词。","I ",["a","work"],["a","hard"],["a","to"],["a","remember"]," the English words every day."],
   ["我喜欢信息技术，因为学会使用电脑是很重要的。","I like ",["a","IT"],", ",["a","because"],["a","it’s"],["a","important"],["a","to"]," learn ",["a","to"]," use ",["a","computers"],"."]
+ ]
+},
+{
+ id:"u5a", title:"Unit 5 Section A", sentenceTitle:"翻译句子",
+ phrases:[
+  ["选择学校社团","choose a school club"],
+  ["戏剧社团","drama club"],
+  ["一些好消息","some good news"],
+  ["有感情地朗读","read with feeling"],
+  ["让我尝试一下","let me have a try"],
+  ["创办一个音乐社团","start a music club"],
+  ["演奏乐器","play musical instruments"],
+  ["放学后去音乐教室","go to the music room after school"],
+  ["跑得快","run fast"],
+  ["唱歌唱得好","sing well"],
+  ["如此多的事情","so many things"],
+  ["爬树","climb trees"],
+  ["看她弹奏/表演","watch her play"],
+  ["制作美味的蛋糕","make delicious cakes"]
+ ],
+ sentences:[
+  ["我想加入乒乓球社团。","I ",["a","want"],["a","to"],["a","join"]," the ping-pong club."],
+  ["你会打乒乓球吗？是的，我会。/ 不，我不会。",["a","Can"],["a","you"],["a","play"]," ping-pong? Yes, ",["a","I"],["a","can"],". / No, I ",["a","can't",2],"."],
+  ["我们每周二5点集合。","We ",["a","meet"],["a","at"]," 5 o'clock ",["a","every"],["a","Tuesday"],"."],
+  ["我们学校想要创办一个音乐社团。","Our school ",["a","wants"],["a","to"],["a","start"],["a","a"],["a","music"],["a","club"],"."],
+  ["她会拉小提琴，对吗？","She ",["a","can"],["a","play"],["a","the"]," violin, ",["a","right"],"?"],
+  ["你能有感情地读这些词吗？","Can you ",["a","read"],["a","these"],["a","words"]," with ",["a","feeling"],"?"],
+  ["让我试一试吧。","Let me ",["a","have"],["a","a"],["a","try"],"."],
+  ["我跑得快，但我不会游泳。","I can ",["a","run"],["a","fast"],", but I ",["a","can't"],["a","swim"],"."],
+  ["艾玛唱歌很好听，但她不会演奏任何乐器。","Emma ",["a","can"],["a","sing"],["a","well"],", but she ",["a","can't"],["a","play"],["a","any"]," musical instruments."],
+  ["她擅长如此多的事情！","She ",["a","is"],["a","good"],["a","at"]," so many ",["a","things"],"!"],
+  ["你想加入什么社团？我想加入体育社团。","What ",["a","club"],["a","do"],["a","you"],["a","want"]," to join? I want to join ",["a","the"],["a","sports"]," club."],
+  ["放学后我们去音乐教室吧！",["a","Let's"]," go to the music room ",["a","after"],["a","school"],"!"],
+  ["虽然我不会演奏任何乐器，但我想要加入音乐社团。我相信我能学会唱歌，并且我希望未来我能弹好吉他。","I can't ",["a","play"],["a","any"]," musical instruments, ",["a","but"]," I want to ",["a","join"]," the music club. I believe I can ",["a","learn"],["a","to"]," sing ",["a","well"],", and I hope I can play the guitar ",["a","well"]," in the ",["a","future"],"."],
+  ["我的好朋友汤姆跑得快，但他不会做美味的蛋糕。不要担心！我可以教他，我们可以在社团里互相帮助。","My good friend Tom can ",["a","run"],["a","fast"],", ",["a","but"]," he can't ",["a","make"],["a","delicious"]," cakes. Don't worry! I can teach him, and we can ",["a","help"],["a","each"],["a","other"]," in the club."]
  ]
 }];
 
@@ -378,13 +419,14 @@ function renderPhrase([prompt, ...answers], index) {
   return card;
 }
 
-function blankButton(answer, sentence, blank) {
-  const button = node("button", "blank");
+function blankButton(answer, sentence, firstBlank, slots) {
+  const button = node("button", slots === 2 ? "blank blank-pair" : "blank");
   button.type = "button";
   button.lang = "zh-CN";
-  button.setAttribute("aria-label", "第 " + sentence + " 题第 " + blank + " 空");
+  const blankLabel = slots === 2 ? firstBlank + " 至 " + (firstBlank + slots - 1) : firstBlank;
+  button.setAttribute("aria-label", "第 " + sentence + " 题第 " + blankLabel + " 空");
   const text = node("span", "blank-text", answer);
-  text.id = "blank-" + sentence + "-" + blank;
+  text.id = "blank-" + sentence + "-" + firstBlank;
   text.lang = "en";
   button.setAttribute("aria-controls", text.id);
   setDisclosure(button, false);
@@ -416,7 +458,9 @@ function renderSentence([prompt, ...parts], questionNumber) {
       continue;
     }
 
-    const button = blankButton(part[1], questionNumber, ++blank);
+    const [, answer, slots = 1] = part;
+    const button = blankButton(answer, questionNumber, blank + 1, slots);
+    blank += slots;
     const next = parts[partIndex + 1];
     const punctuation = typeof next === "string" && next.match(/^[,.!?;:]+/);
     if (Array.isArray(parts[partIndex - 1])) english.append(" ");
